@@ -1,0 +1,1298 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Radiostar Video Pro - Generador Broadcast</title>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700;800;900&family=Playfair+Display:wght@700;900&family=Roboto+Condensed:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', Tahoma, sans-serif; background: #0f172a; color: #fff; padding: 20px; }
+        .container { max-width: 1400px; margin: 0 auto; background: #fff; color: #333; border-radius: 15px; overflow: hidden; box-shadow: 0 10px 40px rgba(0,0,0,0.5); }
+        .header { background: linear-gradient(135deg, #1e3c72, #2a5298); color: white; padding: 25px; text-align: center; border-bottom: 5px solid #ffd700; }
+        .header h1 { font-size: 2.2rem; margin-bottom: 5px; font-family: 'Montserrat', sans-serif; font-weight: 900; }
+        .header p { font-size: 1rem; opacity: 0.9; }
+        .content { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; padding: 20px; }
+        @media (max-width: 950px) { .content { grid-template-columns: 1fr; } }
+        
+        .panel { background: #f8fafc; padding: 22px; border-radius: 12px; border: 1px solid #e2e8f0; }
+        .panel h3 { margin-bottom: 15px; color: #1e3c72; font-family: 'Montserrat', sans-serif; font-weight: 800; border-bottom: 2px solid #e2e8f0; padding-bottom: 8px; font-size: 1.15rem; display: flex; align-items: center; gap: 8px; }
+        textarea { width: 100%; padding: 12px; border: 2px solid #cbd5e1; border-radius: 8px; font-size: 14px; margin-bottom: 10px; height: 90px; font-family: inherit; resize: vertical; transition: border-color 0.2s; }
+        textarea:focus { border-color: #1e3c72; outline: none; }
+        
+        .voice-controls { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; margin-bottom: 15px; max-height: 220px; overflow-y: auto; border: 1px solid #cbd5e1; border-radius: 8px; padding: 10px; background: #fff; }
+        .btn-voice { padding: 8px 10px; border: 2px solid #e2e8f0; border-radius: 8px; cursor: pointer; font-weight: bold; background: #fff; transition: all 0.25s; font-size: 12px; text-align: left; display: flex; align-items: center; gap: 5px; color: #334155; }
+        .btn-voice:hover { background: #f1f5f9; border-color: #cbd5e1; }
+        .btn-voice.active { background: #1e3c72; color: #fff; border-color: #ffd700; box-shadow: 0 4px 6px -1px rgba(30, 60, 114, 0.2); }
+        
+        .music-source { display: flex; gap: 10px; margin-bottom: 15px; border-bottom: 2px solid #e2e8f0; padding-bottom: 10px; }
+        .music-tab { flex: 1; padding: 8px; text-align: center; cursor: pointer; border-radius: 6px; background: #e2e8f0; transition: all 0.3s; font-size: 13px; font-weight: bold; color: #334155; }
+        .music-tab.active { background: #1e3c72; color: white; }
+        .music-list { max-height: 180px; overflow-y: auto; margin-top: 10px; border: 1px solid #cbd5e1; border-radius: 8px; padding: 8px; background: #fff; }
+        .music-item { padding: 8px; margin: 4px 0; background: #f8fafc; border-radius: 6px; cursor: pointer; display: flex; justify-content: space-between; align-items: center; transition: all 0.2s; border: 1px solid #e2e8f0; font-size: 12px; }
+        .music-item:hover { background: #e2e8f0; transform: translateX(3px); }
+        .music-item.selected { background: #1e3c72; color: white; border-color: #ffd700; }
+        
+        .format-selector { display: flex; gap: 10px; margin-bottom: 15px; padding: 5px; background: #e2e8f0; border-radius: 8px; }
+        .format-btn { flex: 1; padding: 10px; text-align: center; cursor: pointer; border-radius: 6px; font-weight: bold; transition: all 0.25s; background: #fff; color: #334155; font-size: 12px; border: 2px solid transparent;}
+        .format-btn.active { background: #1e3c72; color: white; border-color: #ffd700; }
+        .format-btn:hover { transform: scale(0.98); }
+        
+        .preview-area { background: #000; aspect-ratio: 16/9; border-radius: 12px; position: relative; overflow: hidden; border: 4px solid #1e293b; transition: all 0.3s ease; box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.3); }
+        .preview-area.vertical { aspect-ratio: 9/16; max-width: 320px; margin: 0 auto; }
+        canvas { width: 100%; height: 100%; display: block; background: #090d16; }
+        
+        .btn-group { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 15px; }
+        .btn { padding: 14px; border: none; border-radius: 8px; font-weight: bold; cursor: pointer; color: white; transition: all 0.25s; display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 14px; }
+        .btn:hover { transform: translateY(-2px); filter: brightness(1.1); box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+        .btn-preview { background: #4f46e5; }
+        .btn-save { background: #e11d48; }
+        #downloadBtn { background: #2563eb; width: 100%; margin-top: 12px; display: none; text-decoration: none; text-align: center; padding: 14px; border-radius: 8px; color: white; font-weight: bold; transition: all 0.25s; box-shadow: 0 4px 10px rgba(37, 99, 235, 0.3); }
+        #downloadBtn:hover { background: #1d4ed8; transform: translateY(-2px); }
+        .indicator { position: absolute; top: 15px; left: 15px; background: #ef4444; color: white; padding: 6px 12px; border-radius: 20px; font-size: 11px; font-weight: 800; display: none; animation: blink 1s infinite; z-index: 10; border: 1px solid rgba(255,255,255,0.3); letter-spacing: 0.5px; }
+        @keyframes blink { 50% { opacity: 0.4; } }
+        
+        label { font-size: 13px; font-weight: bold; display: block; margin-top: 10px; color: #334155; margin-bottom: 5px; }
+        input[type="range"] { width: 100%; margin: 5px 0; accent-color: #1e3c72; cursor: pointer; }
+        #status { text-align: center; margin-top: 15px; font-weight: bold; color: #1e40af; padding: 12px; background: #e6f0ff; border-radius: 8px; font-size: 13px; transition: all 0.3s; border: 1px solid #bfdbfe; }
+        .info-text { font-size: 11px; color: #64748b; margin-top: 4px; display: flex; align-items: center; gap: 4px; }
+        .loading-spinner { display: inline-block; width: 16px; height: 16px; border: 3px solid rgba(0,0,0,0.1); border-top: 3px solid currentColor; border-radius: 50%; animation: spin 0.8s linear infinite; margin-left: 5px; vertical-align: middle; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        .voice-count { font-size: 11px; color: #64748b; margin-top: 5px; text-align: center; font-weight: 600; }
+        .music-controls { display: flex; gap: 10px; margin-top: 10px; }
+        
+        .music-preview-btn { background: #10b981; padding: 8px 12px; border-radius: 6px; cursor: pointer; font-size: 12px; text-align: center; flex: 1; color: white; font-weight: bold; transition: all 0.2s; }
+        .music-preview-btn:hover { background: #059669; }
+        .search-box { display: flex; gap: 8px; margin-bottom: 10px; }
+        .search-box input { flex: 1; padding: 8px 12px; border-radius: 6px; border: 1px solid #cbd5e1; font-size: 13px; }
+        .search-box button { padding: 8px 15px; background: #1e3c72; color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: bold; }
+        .mode-selector { display: flex; gap: 10px; margin-bottom: 15px; }
+        
+        .mode-btn { flex: 1; padding: 12px; border: 2px solid #1e3c72; border-radius: 8px; cursor: pointer; font-weight: bold; background: #fff; transition: all 0.25s; text-align: center; color: #1e3c72; font-size: 13px; }
+        .mode-btn.active { background: #1e3c72; color: white; border-color: #ffd700; box-shadow: 0 4px 6px -1px rgba(30, 60, 114, 0.25); }
+        .mode-btn:hover { transform: translateY(-1px); }
+        
+        .news-item { background: #fff; border: 2px solid #e2e8f0; border-radius: 8px; padding: 12px; margin-bottom: 12px; position: relative; box-shadow: 0 2px 4px rgba(0,0,0,0.02); }
+        .news-item h4 { color: #1e3c72; margin-bottom: 8px; font-size: 13px; font-weight: 800; padding-right: 20px; text-overflow: ellipsis; overflow: hidden; white-space: nowrap; }
+        .news-item textarea { height: 120px; font-size: 12px; margin-bottom: 6px; }
+        .news-item input[type="file"], .news-item input[type="text"] { font-size: 12px; color: #475569; width: 100%; padding: 8px; border: 1px solid #cbd5e1; border-radius: 6px; }
+        .news-number { position: absolute; top: -10px; right: 10px; background: #ffd700; color: #1e3c72; padding: 2px 10px; border-radius: 10px; font-weight: 800; font-size: 11px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+        
+        .rss-controls { background: #f0f9ff; padding: 15px; border-radius: 8px; margin-bottom: 15px; border: 2px solid #bae6fd; }
+        .rss-controls input[type="text"] { width: 100%; padding: 8px 12px; margin: 5px 0 10px 0; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13px; }
+        .rss-controls .rss-row { display: flex; gap: 10px; align-items: center; }
+        .rss-controls .rss-row div { flex: 1; }
+        .rss-controls input[type="number"] { width: 100%; padding: 8px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13px; }
+        .btn-action { background: #0284c7; color: white; border: none; padding: 10px 15px; border-radius: 6px; cursor: pointer; width: 100%; font-weight: bold; transition: background 0.2s; font-size: 13px; }
+        .btn-action:hover { background: #0369a1; }
+        .hidden { display: none !important; }
+        
+        .intro-outro-controls { background: #fffbeb; padding: 15px; border-radius: 8px; margin-bottom: 15px; border: 2px solid #fef3c7; }
+        .intro-outro-controls textarea { height: 50px; font-size: 12px; margin-bottom: 8px; }
+        .separator-control { background: #faf5ff; padding: 10px; border-radius: 8px; margin: 10px 0; border: 1px solid #f3e8ff; }
+        .watermark-control { background: #f0fdf4; padding: 10px; border-radius: 8px; margin: 10px 0; border: 1px solid #bbf7d0; }
+        .watermark-control input { width: 100%; padding: 8px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13px; }
+        .news-list-container { max-height: 400px; overflow-y: auto; padding-right: 5px; margin-bottom: 10px; }
+        .voice-params { display: flex; gap: 15px; margin-top: 10px; padding: 10px; background: #f1f5f9; border-radius: 8px; border: 1px solid #e2e8f0; }
+        .voice-param { flex: 1; }
+        .voice-param label { font-size: 11px; margin-bottom: 3px; display: block; color: #475569; }
+        .edge-badge { background: linear-gradient(90deg, #0078d7, #00a4ef, #7fba00, #ffb900); -webkit-background-clip: text; color: transparent; font-weight: 900; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="header">
+        <h1>🎙️ Generador de Noticias <span class="edge-badge">RADIOSTAR 101.3</span></h1>
+        <p>Animaciones Broadcast PRO + Transiciones TV + Exportación Sólida</p>
+    </div>
+
+    <div class="content">
+        <!-- Panel Izquierdo: Contenido y Configuración -->
+        <div class="panel">
+            <h3>⚙️ Configuración de Contenido</h3>
+            
+            <label>📰 Modo de Trabajo de Radiostar:</label>
+            <div class="mode-selector">
+                <div class="mode-btn active" onclick="setMode('normal')">📝 Noticias Manuales</div>
+                <div class="mode-btn" onclick="setMode('flash')">⚡ Flash RSS Automático</div>
+            </div>
+
+            <div class="intro-outro-controls">
+                <label>🎬 Texto de Intro (Presentador):</label>
+                <textarea id="introText" placeholder="Ej: Bienvenidos a las noticias">Bienvenidos a esta edición informativa de Radiostar.</textarea>
+                <label>🏁 Texto de Outro (Despedida):</label>
+                <textarea id="outroText" placeholder="Ej: Así pasaban las noticias">Siga disfrutando de toda nuestra programación musical.</textarea>
+            </div>
+            
+            <div class="watermark-control">
+                <label>💧 Marca de Agua (Texto en pantalla):</label>
+                <input type="text" id="watermarkText" placeholder="Ej: @MiCanal" value="RADIOSTAR">
+                <div class="info-text">💡 Aparecerá semi-transparente en la esquina superior.</div>
+            </div>
+
+            <div class="separator-control">
+                <label>🔊 Sonido separador (Transición Flash):</label>
+                <input type="file" id="separatorSound" accept="audio/*">
+                <div class="info-text">💡 Acompañará al destello visual entre noticias.</div>
+            </div>
+
+            <div id="normalMode">
+                <div id="manualNewsList" class="news-list-container">
+                    <!-- Los items manuales se cargarán dinámicamente aquí -->
+                </div>
+                <button class="btn-action" onclick="addManualNewsBlock()" style="background:#10b981; margin-bottom: 10px;">➕ Agregar Noticia Adicional (Máx 5)</button>
+            </div>
+
+            <div id="flashMode" class="hidden">
+                <div class="rss-controls">
+                    <label>📡 URL del Feed RSS:</label>
+                    <input type="text" id="rssUrl" placeholder="https://ejemplo.com/feed.xml" value="https://news.google.com/rss?hl=es-419&gl=AR&ceid=AR:es-419">
+                    <div class="rss-row">
+                        <div>
+                            <label>🔢 Cantidad:</label>
+                            <input type="number" id="newsCount" value="3" min="1" max="5">
+                        </div>
+                        <div style="display: flex; align-items: flex-end;">
+                            <button class="btn-action" onclick="fetchRSS()">📡 Cargar RSS</button>
+                        </div>
+                    </div>
+                    <div id="rssStatus" style="font-size:11px; margin-top:5px; font-weight: bold; color: #0284c7;"></div>
+                </div>
+                <div id="newsList" class="news-list-container"></div>
+            </div>
+
+            <label>🎤 Locutores Disponibles <span class="edge-badge">EDGE NATURAL</span>:</label>
+            <div class="info-text">💡 Haz clic en cualquier voz para escuchar una prueba instantánea. (Voces 100% Neuronales)</div>
+            <div id="voiceList" class="voice-controls"></div>
+            <div class="voice-count" id="voiceCount"></div>
+
+            <div class="voice-params">
+                <div class="voice-param">
+                    <label>🏃 Velocidad de Lectura: <span id="rateVal">1.0x</span></label>
+                    <input type="range" id="voiceRate" min="0.75" max="1.3" step="0.05" value="1.0" oninput="document.getElementById('rateVal').innerText=this.value+'x'">
+                </div>
+            </div>
+            
+            <label>🎵 Música de Fondo (Auto-Ducking):</label>
+            <div class="music-source">
+                <div class="music-tab active" onclick="switchMusicSource('local')">📁 Desde mi PC</div>
+                <div class="music-tab" onclick="switchMusicSource('online')">🎵 Buscador Online</div>
+            </div>
+            <div id="localMusicSection">
+                <input type="file" id="bgMusic" accept="audio/*" onchange="handleLocalMusicChange()">
+                <div id="selectedMusicInfo" style="font-size:11px;color:#64748b;margin-top:5px;font-weight: 600;"></div>
+            </div>
+            <div id="onlineMusicSection" style="display:none">
+                <div class="search-box">
+                    <input type="text" id="musicSearch" placeholder="Ej: news, corporate, beats..." value="news theme">
+                    <button onclick="searchOnlineMusic()">🔍 Buscar</button>
+                </div>
+                <div id="onlineResults" class="music-list"><div style="text-align:center;padding:15px;color:#64748b">🔍 Escribe un término y presiona buscar</div></div>
+            </div>
+            
+            <label>🔊 Volumen Base Música: <span id="volVal">20%</span></label>
+            <input type="range" id="musicVol" min="0" max="0.5" step="0.02" value="0.20" oninput="document.getElementById('volVal').innerText=Math.round(this.value*100)+'%'">
+            <div class="music-controls">
+                <div class="music-preview-btn" onclick="previewMusicAlone()">🎧 Probar Música</div>
+                <div class="music-preview-btn" style="background:#dc2626;" onclick="stopMusicPreview()">⏹️ Detener Música</div>
+            </div>
+        </div>
+
+        <div class="panel">
+            <h3>📺 Panel de Producción Broadcast</h3>
+            
+            <label>📏 Formato de Video:</label>
+            <div class="format-selector">
+                <div class="format-btn active" data-format="horizontal" onclick="setVideoFormat('horizontal')">🖥️ Horizontal (16:9 - YouTube/TV)</div>
+                <div class="format-btn" data-format="vertical" onclick="setVideoFormat('vertical')">📱 Vertical (9:16 - Reels/TikTok)</div>
+            </div>
+            
+            <div class="preview-area" id="previewContainer">
+                <div id="recLabel" class="indicator">● GRABANDO (NO CIERRES PESTAÑA)</div>
+                <canvas id="mainCanvas"></canvas>
+            </div>
+            
+            <div style="margin-top: 15px;">
+                <label>📥 Contenedor de Salida:</label>
+                <div class="format-selector" id="exportFormatSelector">
+                    <div class="format-btn active" data-export="mp4" onclick="setExportFormat('mp4')">📦 MP4 (Formato Universal H.264)</div>
+                    <div class="format-btn" data-export="webm" onclick="setExportFormat('webm')">📦 WebM (Nativo Google VP9)</div>
+                </div>
+            </div>
+
+            <div class="btn-group">
+                <button class="btn btn-preview" onclick="runFullPreview()">👁️ Previsualizar Video</button>
+                <button class="btn btn-save" onclick="runProductor()">🎬 Generar Archivo de Video</button>
+            </div>
+            <a id="downloadBtn" class="btn">💾 DESCARGAR VIDEO FINAL</a>
+            <p id="status">✅ Todo listo para empezar</p>
+        </div>
+    </div>
+</div>
+
+<script>
+// Lista de voces de Edge Neural (Reemplazando Gemini)
+const edgeVoicesList = [
+    { id: "es-AR-TomasNeural", name: "🇦🇷 Tomás (Argentina)" },
+    { id: "es-AR-ElenaNeural", name: "🇦🇷 Elena (Argentina)" },
+    { id: "es-MX-DaliaNeural", name: "🇲🇽 Dalia (México)" },
+    { id: "es-MX-JorgeNeural", name: "🇲🇽 Jorge (México)" },
+    { id: "es-ES-ElviraNeural", name: "🇪🇸 Elvira (España)" },
+    { id: "es-ES-AlvaroNeural", name: "🇪🇸 Álvaro (España)" },
+    { id: "es-CO-SalomeNeural", name: "🇨🇴 Salomé (Colombia)" },
+    { id: "es-CO-GonzaloNeural", name: "🇨🇴 Gonzalo (Colombia)" },
+    { id: "es-US-AlonsoNeural", name: "🇺🇸 Alonso (Latino)" },
+    { id: "es-US-PalomaNeural", name: "🇺🇸 Paloma (Latino)" },
+    { id: "es-CL-CatalinaNeural", name: "🇨🇱 Catalina (Chile)" },
+    { id: "es-PE-CamilaNeural", name: "🇵🇪 Camila (Perú)" },
+    { id: "es-VE-PaolaNeural", name: "🇻🇪 Paola (Venezuela)" }
+];
+
+let selectedVoice = edgeVoicesList[0].id;
+let flashNews=[], separatorAudioBlob=null;
+let isWorking=false, audioCtx=null, mixer=null, mediaRecorder=null, chunks=[];
+let currentExportFormat = 'mp4';
+let currentMusic=null, currentMusicGain=null, musicPreviewAudio=null;
+let selectedMusicBlob=null, selectedMusicName='', currentMusicMode='local';
+let previewActive=false;
+let currentFormat='horizontal', currentMode='normal';
+
+const canvas = document.getElementById('mainCanvas');
+const ctx = canvas.getContext('2d');
+const previewContainer = document.getElementById('previewContainer');
+const dimensions = { horizontal: { width: 1280, height: 720 }, vertical: { width: 720, height: 1280 } };
+let canvasWidth=1280, canvasHeight=720;
+
+let animState = { 
+    phase:'idle', 
+    startTime:0, 
+    lowerThirdText:'', 
+    showLowerThird:false, 
+    newsStartTime: 0,
+    wipeProgress: 0,
+    introType: 'normal',
+    newsIndex: 0
+};
+let currentImage=null;
+let currentSpeechSource = null;
+let preloadedAudios = {}; 
+let globalActiveNewsData = [];
+
+let renderLoopInterval = null;
+let masterBus = null; 
+
+window.onload = () => {
+    addManualNewsBlock();
+    startRenderLoop();
+};
+
+function showMessage(msg, isError = true) {
+    const st = document.getElementById('status');
+    st.innerHTML = (isError ? '⚠️ ' : '✅ ') + msg;
+    st.style.color = isError ? '#b91c1c' : '#15803d';
+    st.style.backgroundColor = isError ? '#fef2f2' : '#f0fdf4';
+    setTimeout(() => {
+        if (!isWorking && !previewActive) {
+            st.innerHTML = '✅ Todo listo para empezar';
+            st.style.color = '#1e40af';
+            st.style.backgroundColor = '#e6f0ff';
+        }
+    }, 5000);
+}
+
+// Función generadora de curva de transferencia para saturación de cinta analógica
+function makeMasteringExciterCurve(amount) {
+    const n_samples = 44100;
+    const curve = new Float32Array(n_samples);
+    for (let i = 0; i < n_samples; ++i) {
+        const x = (i * 2) / n_samples - 1;
+        curve[i] = Math.tanh(x * amount) / Math.tanh(amount);
+    }
+    return curve;
+}
+
+// Inicialización de la cadena de masterización profesional de RADIOSTAR
+function initAudioSystem() {
+    if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        mixer = audioCtx.createMediaStreamDestination();
+        
+        masterBus = audioCtx.createGain();
+        masterBus.gain.value = 1.0;
+        
+        const eqLow = audioCtx.createBiquadFilter();
+        eqLow.type = 'lowshelf';
+        eqLow.frequency.value = 110;
+        eqLow.gain.value = 3.5;
+        
+        const eqMid = audioCtx.createBiquadFilter();
+        eqMid.type = 'peaking';
+        eqMid.frequency.value = 2800;
+        eqMid.Q.value = 1.2;
+        eqMid.gain.value = 1.8;
+        
+        const eqHigh = audioCtx.createBiquadFilter();
+        eqHigh.type = 'highshelf';
+        eqHigh.frequency.value = 11000;
+        eqHigh.gain.value = 4.5;
+        
+        const saturator = audioCtx.createWaveShaper();
+        saturator.curve = makeMasteringExciterCurve(1.15); 
+        saturator.oversample = '4x';
+        
+        const compressor = audioCtx.createDynamicsCompressor();
+        compressor.threshold.value = -16;
+        compressor.knee.value = 12;
+        compressor.ratio.value = 3.2;
+        compressor.attack.value = 0.015; 
+        compressor.release.value = 0.15; 
+        
+        const limiter = audioCtx.createDynamicsCompressor();
+        limiter.threshold.value = -1.0; 
+        limiter.knee.value = 0;
+        limiter.ratio.value = 20;
+        limiter.attack.value = 0.001; 
+        limiter.release.value = 0.05; 
+        
+        masterBus.connect(eqLow);
+        eqLow.connect(eqMid);
+        eqMid.connect(eqHigh);
+        eqHigh.connect(saturator);
+        saturator.connect(compressor);
+        compressor.connect(limiter);
+        
+        limiter.connect(audioCtx.destination);
+        limiter.connect(mixer);
+    }
+}
+
+async function previewSpecificVoice(voiceNameUI) {
+    if (isWorking || previewActive) return;
+    // Extraer un nombre amigable para la prueba
+    const friendlyName = voiceNameUI.split(' ')[1] || "esta voz";
+    const text = `Hola, mi voz es ${friendlyName}, la opción más natural para Radiostar 101 punto 3.`;
+    const s = document.getElementById('status');
+    
+    try {
+        s.innerHTML = "🔊 Preparando audio de prueba... <span class='loading-spinner'></span>";
+        initAudioSystem();
+        
+        const buffer = await fetchTTSBuffer(text, audioCtx);
+        
+        if (currentSpeechSource) {
+            try { currentSpeechSource.stop(); } catch(e) {}
+        }
+        
+        const source = audioCtx.createBufferSource();
+        source.buffer = buffer;
+        source.playbackRate.value = parseFloat(document.getElementById('voiceRate').value) || 1.0;
+        currentSpeechSource = source;
+        source.connect(masterBus); 
+        
+        source.onended = () => {
+            if(!isWorking && !previewActive) {
+                s.innerHTML = '✅ Todo listo para empezar';
+            }
+            currentSpeechSource = null;
+        };
+        
+        s.innerHTML = `🔊 Escuchando ${voiceNameUI}...`;
+        source.start(0);
+
+    } catch (e) {
+        console.error(e);
+        showMessage('Error al probar voz: ' + e.message);
+    }
+}
+
+function loadEdgeVoices() {
+    const d = document.getElementById('voiceList');
+    d.innerHTML = '';
+    
+    edgeVoicesList.forEach(voice => {
+        const b = document.createElement('button');
+        const isSelected = voice.id === selectedVoice;
+        b.className = 'btn-voice' + (isSelected ? ' active' : '');
+        
+        b.innerHTML = `${isSelected ? '✅ ' : ''}🎙️ ${voice.name}`;
+        
+        b.onclick = () => {
+            selectedVoice = voice.id;
+            document.querySelectorAll('.btn-voice').forEach(x => {
+                x.classList.remove('active');
+                x.innerHTML = x.innerHTML.replace('✅ ', '');
+            });
+            b.classList.add('active');
+            b.innerHTML = '✅ ' + b.innerHTML;
+            preloadedAudios = {};
+            
+            if(!isWorking && !previewActive) previewSpecificVoice(voice.name);
+        };
+        d.appendChild(b);
+    });
+    document.getElementById('voiceCount').textContent = `📢 ${edgeVoicesList.length} Voces Naturales de Microsoft Edge`;
+}
+loadEdgeVoices();
+
+// Helpers para la conexión WS de Edge
+function generateUUID() {
+    return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function(c) {
+        var r = Math.random() * 16 | 0, v = c == 'x' ? r : (r & 0x3 | 0x8);
+        return v.toString(16);
+    }).replace(/-/g, '');
+}
+
+function escapeXml(unsafe) {
+    return unsafe.replace(/[<>&'"]/g, function (c) {
+        switch (c) {
+            case '<': return '&lt;';
+            case '>': return '&gt;';
+            case '&': return '&amp;';
+            case '\'': return '&apos;';
+            case '"': return '&quot;';
+        }
+    });
+}
+
+// Conexión Directa al WebSocket de Edge para recuperar AudioBuffers MP3 (Capturable en Video)
+async function fetchTTSBuffer(text, context) {
+    if (!selectedVoice || !text.trim()) return null;
+    
+    return new Promise((resolve, reject) => {
+        try {
+            const ws = new WebSocket("wss://speech.platform.bing.com/consumer/speech/synthesize/readaloud/edge/v1?TrustedClientToken=6A5AA1D4EAFF4E9FB37E23D68491D6F4");
+            ws.binaryType = "arraybuffer";
+            let audioChunks = [];
+            
+            ws.onopen = () => {
+                const config = {
+                    context: {
+                        synthesis: {
+                            audio: {
+                                metadataoptions: { sentenceBoundaryEnabled: "false", wordBoundaryEnabled: "false" },
+                                outputFormat: "audio-24khz-48kbitrate-mono-mp3"
+                            }
+                        }
+                    }
+                };
+                ws.send(`X-Timestamp:${new Date().toISOString()}\r\nContent-Type:application/json; charset=utf-8\r\nPath:speech.config\r\n\r\n${JSON.stringify(config)}`);
+                
+                const safeText = escapeXml(text);
+                const ssml = `<speak version='1.0' xmlns='http://www.w3.org/2001/10/synthesis' xml:lang='es-AR'><voice name='${selectedVoice}'>${safeText}</voice></speak>`;
+                const reqId = generateUUID();
+                
+                ws.send(`X-RequestId:${reqId}\r\nContent-Type:application/ssml+xml\r\nPath:ssml\r\n\r\n${ssml}`);
+            };
+            
+            ws.onmessage = (e) => {
+                if (typeof e.data === "string") {
+                    if (e.data.includes("Path:turn.end")) {
+                        ws.close();
+                        if (audioChunks.length === 0) {
+                            reject(new Error("No se recibió audio de Edge"));
+                            return;
+                        }
+                        const totalLen = audioChunks.reduce((acc, val) => acc + val.byteLength, 0);
+                        const merged = new Uint8Array(totalLen);
+                        let offset = 0;
+                        for (let chunk of audioChunks) {
+                            merged.set(new Uint8Array(chunk), offset);
+                            offset += chunk.byteLength;
+                        }
+                        context.decodeAudioData(merged.buffer).then(resolve).catch(reject);
+                    }
+                } else {
+                    const view = new DataView(e.data);
+                    const headerLen = view.getUint16(0);
+                    const audioData = e.data.slice(2 + headerLen);
+                    audioChunks.push(audioData);
+                }
+            };
+            
+            ws.onerror = () => reject(new Error("Error de conexión con Microsoft Edge TTS"));
+        } catch (err) {
+            reject(err);
+        }
+    });
+}
+
+function setMode(mode) {
+    currentMode = mode;
+    document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
+    event.target.classList.add('active');
+    document.getElementById('normalMode').classList.toggle('hidden', mode !== 'normal');
+    document.getElementById('flashMode').classList.toggle('hidden', mode !== 'flash');
+}
+
+function addManualNewsBlock() {
+    const list = document.getElementById('manualNewsList');
+    const idx = list.children.length;
+    if(idx >= 5) { showMessage('Has alcanzado el límite de 5 noticias', true); return; }
+    
+    const div = document.createElement('div');
+    div.className = 'news-item';
+    div.innerHTML = `
+        <div class="news-number">#${idx+1}</div>
+        <label>📌 Título de la Noticia (Zócalo de TV):</label>
+        <input type="text" id="manTitle${idx}" value="ÚLTIMO MOMENTO" placeholder="Ej: LOCALES, DEPORTES...">
+        <label>📝 Texto completo a locutar:</label>
+        <textarea id="manText${idx}" placeholder="Escribe aquí el texto de la noticia..."></textarea>
+        <label style="margin-top:5px;">🖼️ Imagen ilustrativa (Opcional):</label>
+        <input type="file" id="manImg${idx}" accept="image/*">
+        ${idx > 0 ? `<button onclick="this.parentElement.remove(); updateManualIndexes();" style="margin-top:10px; background:#ef4444; color:white; border:none; padding:6px 12px; border-radius:4px; cursor:pointer; font-size:12px; font-weight:bold;">❌ Quitar Noticia</button>` : ''}
+    `;
+    list.appendChild(div);
+}
+
+function updateManualIndexes() {
+    const items = document.querySelectorAll('#manualNewsList .news-item');
+    items.forEach((item, i) => {
+        item.querySelector('.news-number').innerText = `#${i+1}`;
+        item.querySelectorAll('input[type="text"]')[0].id = `manTitle${i}`;
+        item.querySelector('textarea').id = `manText${i}`;
+        item.querySelector('input[type="file"]').id = `manImg${i}`;
+    });
+}
+
+function extractActiveNewsData() {
+    globalActiveNewsData = [];
+    if (currentMode === 'normal') {
+        const items = document.querySelectorAll('#manualNewsList .news-item');
+        for(let i=0; i<items.length; i++) {
+            const title = document.getElementById(`manTitle${i}`).value.trim() || 'NOTICIA';
+            const text = document.getElementById(`manText${i}`).value.trim();
+            const fileInput = document.getElementById(`manImg${i}`);
+            
+            if(!text) throw new Error(`El texto de la noticia manual #${i+1} está vacío`);
+            
+            let imageUrl = null;
+            if(fileInput.files && fileInput.files[0]) {
+                imageUrl = URL.createObjectURL(fileInput.files[0]);
+            }
+            globalActiveNewsData.push({ title, text, image: imageUrl });
+        }
+    } else {
+        if(!flashNews.length) throw new Error('Carga primero las noticias desde la URL RSS');
+        const items = document.querySelectorAll('#newsList .news-item');
+        for(let i=0; i<items.length; i++) {
+            const currentText = document.getElementById(`flashText${i}`).value.trim();
+            globalActiveNewsData.push({
+                title: flashNews[i].title,
+                text: currentText,
+                image: flashNews[i].image
+            });
+        }
+    }
+}
+
+async function fetchRSS() {
+    const url = document.getElementById('rssUrl').value;
+    const count = parseInt(document.getElementById('newsCount').value) || 3;
+    const st = document.getElementById('rssStatus'); 
+    
+    if (!url) return showMessage('Por favor escribe una URL RSS válida');
+    st.innerHTML = '📡 Leyendo servidor RSS... <span class="loading-spinner"></span>';
+    
+    try {
+        const res = await fetch(`https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(url)}`);
+        const d = await res.json();
+        if (d.status === 'ok' && d.items?.length) {
+            flashNews = []; 
+            const nl = document.getElementById('newsList'); 
+            nl.innerHTML = '';
+            
+            d.items.slice(0, count).forEach((item, idx) => {
+                let img = item.content?.match(/<img[^>]+src="([^">]+)"/)?.[1] || item.enclosure?.link || item.thumbnail || '';
+                let itemText = item.description?.replace(/<[^>]*>/g,'').trim() || item.title;
+                
+                flashNews.push({ title: item.title, text: itemText, image: img });
+                
+                const div = document.createElement('div');
+                div.className = 'news-item';
+                div.innerHTML = `
+                    <div class="news-number">#${idx+1}</div>
+                    <h4>${item.title}</h4>
+                    <textarea id="flashText${idx}">${itemText}</textarea>
+                `;
+                nl.appendChild(div);
+            });
+            st.innerHTML = `✅ ${flashNews.length} Noticias preparadas.`;
+        } else {
+            st.innerHTML = '❌ El feed no tiene noticias legibles.';
+        }
+    } catch {
+        st.innerHTML = '❌ Error de comunicación con el agregador RSS';
+    }
+}
+
+function getCorsUrl(url) {
+    if (!url) return null;
+    if (url.startsWith('data:') || url.startsWith('blob:')) return url;
+    return `https://images.weserv.nl/?url=${encodeURIComponent(url)}`;
+}
+
+function loadImage(src){
+    return new Promise(res=>{
+        if (!src) return res(null);
+        const img = new Image();
+        img.crossOrigin = "anonymous"; 
+        img.onload = () => res(img);
+        img.onerror = () => res(null); 
+        img.src = getCorsUrl(src);
+    });
+}
+
+document.getElementById('separatorSound').onchange = e => {
+    if (e.target.files[0]) {
+        if (separatorAudioBlob) URL.revokeObjectURL(separatorAudioBlob);
+        separatorAudioBlob = URL.createObjectURL(e.target.files[0]);
+        showMessage('Separador cargado correctamente', false);
+    }
+};
+
+function drawLowerThird(text) {
+    const isVert = currentFormat === 'vertical';
+    const s = canvasWidth / 1280;
+    
+    const tickerH = 40 * s;
+    const barH = isVert ? Math.max(90, canvasHeight * 0.11) : Math.max(110, canvasHeight * 0.14);
+    const yPos = canvasHeight - barH - tickerH;
+    const pad = 20 * s;
+    
+    ctx.shadowColor = 'rgba(0, 0, 0, 0.5)';
+    ctx.shadowBlur = 15;
+    ctx.shadowOffsetY = -5;
+    
+    const grad = ctx.createLinearGradient(0, yPos, 0, yPos + barH);
+    grad.addColorStop(0, 'rgba(10, 15, 30, 0.96)'); 
+    grad.addColorStop(0.3, 'rgba(21, 30, 61, 0.94)');
+    grad.addColorStop(1, 'rgba(11, 16, 35, 0.98)');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, yPos, canvasWidth, barH);
+    ctx.shadowColor = 'transparent'; 
+    
+    ctx.strokeStyle = '#ffd700'; 
+    ctx.lineWidth = 4 * s;
+    ctx.beginPath(); 
+    ctx.moveTo(0, yPos); 
+    ctx.lineTo(canvasWidth, yPos); 
+    ctx.stroke();
+    
+    const badgeW = isVert ? 110*s : 155*s;
+    const badgeH = isVert ? 36*s : 44*s;
+    const bX = pad; 
+    const bY = yPos + (barH - badgeH) / 2;
+    
+    const badgeGrad = ctx.createLinearGradient(bX, bY, bX + badgeW, bY + badgeH);
+    badgeGrad.addColorStop(0, '#ffd700');
+    badgeGrad.addColorStop(0.5, '#fff59d');
+    badgeGrad.addColorStop(1, '#fbc02d');
+    ctx.fillStyle = badgeGrad;
+    
+    ctx.beginPath(); 
+    ctx.roundRect(bX, bY, badgeW, badgeH, 6*s); 
+    ctx.fill();
+    
+    ctx.fillStyle = '#0f172a';
+    ctx.font = `900 ${isVert ? 15*s : 19*s}px 'Montserrat', sans-serif`;
+    ctx.textAlign = 'center'; 
+    ctx.textBaseline = 'middle';
+    ctx.fillText('VIVO', bX + badgeW/2, bY + badgeH/2);
+    
+    const titleX = bX + badgeW + 20*s;
+    const maxTitleW = canvasWidth - titleX - pad - (isVert ? 0 : 120*s);
+    ctx.fillStyle = '#ffffff';
+    ctx.font = `700 ${isVert ? Math.max(20, 28*s) : Math.max(26, 38*s)}px 'Montserrat', sans-serif`;
+    ctx.textAlign = 'left';
+    
+    let displayTitle = text || 'ÚLTIMA NOTICIA';
+    while (ctx.measureText(displayTitle).width > maxTitleW && displayTitle.length > 10) {
+        displayTitle = displayTitle.slice(0, -4) + '...';
+    }
+    ctx.fillText(displayTitle, titleX, yPos + barH/2);
+    
+    const tY = canvasHeight - tickerH;
+    const tickerGrad = ctx.createLinearGradient(0, tY, 0, tY + tickerH);
+    tickerGrad.addColorStop(0, '#be123c');
+    tickerGrad.addColorStop(1, '#9f1239');
+    ctx.fillStyle = tickerGrad;
+    ctx.fillRect(0, tY, canvasWidth, tickerH);
+    
+    ctx.fillStyle = '#ffffff';
+    ctx.font = `bold ${isVert ? 15*s : 18*s}px 'Roboto Condensed', sans-serif`;
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    
+    const sep = "  ///  ";
+    let tickerMsg = `RADIOSTAR 101.3 LA RADIO QUE SE VE${sep}NOTICIAS EN VIVO${sep}INFORMACIÓN AL INSTANTE DESDE LA REDACCIÓN${sep}`;
+    tickerMsg = tickerMsg.repeat(4); 
+    const textW = ctx.measureText(tickerMsg).width / 4;
+    const elapsed = animState.newsStartTime ? (Date.now() - animState.newsStartTime) / 1000 : 0;
+    const speed = isVert ? 70*s : 100*s; 
+    const offset = -(elapsed * speed) % textW;
+    ctx.fillText(tickerMsg, offset, tY + tickerH/2);
+}
+
+if (!CanvasRenderingContext2D.prototype.roundRect) {
+    CanvasRenderingContext2D.prototype.roundRect = function(x,y,w,h,r) {
+        if (w<2*r) r=w/2; if (h<2*r) r=h/2;
+        this.moveTo(x+r,y); this.arcTo(x+w,y,x+w,y+h,r);
+        this.arcTo(x+w,y+h,x,y+h,r); this.arcTo(x,y+h,x,y,r);
+        this.arcTo(x,y,x+w,y,r); this.closePath(); return this;
+    };
+}
+
+function drawIntroAnimation(p) {
+    const isVert = currentFormat === 'vertical';
+    const s = canvasWidth / 1280;
+
+    const angle = (Date.now() / 1500) % (Math.PI * 2);
+    const gradX = canvasWidth/2 + Math.cos(angle) * (canvasWidth/4);
+    const gradY = canvasHeight/2 + Math.sin(angle) * (canvasHeight/4);
+    
+    const g = ctx.createRadialGradient(gradX, gradY, 50*s, canvasWidth/2, canvasHeight/2, canvasWidth);
+    g.addColorStop(0, '#1e3c72'); 
+    g.addColorStop(0.5, '#0f172a');
+    g.addColorStop(1, '#020617');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, canvasWidth, canvasHeight);
+
+    ctx.strokeStyle = 'rgba(255, 215, 0, 0.05)';
+    ctx.lineWidth = 1 * s;
+    for(let i=0; i<canvasWidth; i+=40*s) { 
+        ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, canvasHeight); ctx.stroke(); 
+    }
+    for(let i=0; i<canvasHeight; i+=40*s) { 
+        ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(canvasWidth, i); ctx.stroke(); 
+    }
+
+    const circleRadius = isVert ? canvasHeight * 0.25 : canvasHeight * 0.38;
+    ctx.save();
+    ctx.translate(canvasWidth/2, canvasHeight/2);
+    ctx.rotate(p * Math.PI * 1.5);
+    ctx.strokeStyle = 'rgba(255, 215, 0, 0.12)';
+    ctx.lineWidth = 4 * s;
+    ctx.setLineDash([30 * s, 20 * s]);
+    ctx.beginPath(); ctx.arc(0, 0, circleRadius, 0, Math.PI*2); ctx.stroke();
+    ctx.restore();
+
+    const textScale = Math.min(1, p * 2.2); 
+    ctx.save();
+    ctx.translate(canvasWidth / 2, canvasHeight / 2 - (isVert ? 40 * s : 20 * s));
+    ctx.scale(textScale, textScale);
+
+    const mainFontSize = isVert ? 85*s : 78*s;
+    ctx.font = `900 ${mainFontSize}px 'Montserrat', sans-serif`;
+    ctx.textAlign = 'center'; 
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#ffffff';
+    ctx.shadowColor = 'rgba(0,0,0,0.8)';
+    ctx.shadowBlur = 15;
+    
+    const mainTitle = (animState.introType === 'normal') ? 'NOTICIA EN RADIOSTAR' : 'FLASH DE NOTICIAS';
+    let finalTitle = mainTitle;
+    if (isVert && mainTitle === 'NOTICIA EN RADIOSTAR') finalTitle = 'NOTICIA\nRADIOSTAR';
+    
+    if (finalTitle.includes('\n')) {
+        const parts = finalTitle.split('\n');
+        ctx.fillText(parts[0], 0, -30*s);
+        ctx.fillText(parts[1], 0, 40*s);
+    } else {
+        ctx.fillText(finalTitle, 0, 0);
+    }
+    ctx.restore();
+
+    if (p > 0.25) {
+        const subP = Math.min(1, (p - 0.25) * 2);
+        ctx.save();
+        ctx.translate(canvasWidth / 2, canvasHeight / 2 + (isVert ? 80 * s : 60 * s));
+        ctx.globalAlpha = subP;
+        const subFontSize = isVert ? 55*s : 52*s;
+        ctx.font = `900 ${subFontSize}px 'Playfair Display', serif`;
+        ctx.textAlign = 'center'; 
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = '#ffd700';
+        ctx.fillText('RADIOSTAR 101.3', 0, (1 - subP) * 30 * s);
+        ctx.restore();
+    }
+}
+
+function drawOutroAnimation(p) {
+    const isVert = currentFormat === 'vertical';
+    const s = canvasWidth / 1280;
+    
+    const g = ctx.createLinearGradient(0, 0, canvasWidth, canvasHeight);
+    g.addColorStop(0, '#020617');
+    g.addColorStop(0.5, '#1e3c72');
+    g.addColorStop(1, '#090d16');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, canvasWidth, canvasHeight);
+    
+    ctx.font = `800 ${isVert ? 35*s : 30*s}px 'Montserrat', sans-serif`;
+    ctx.fillStyle = '#ffffff';
+    ctx.textAlign = 'center';
+    ctx.fillText('RADIOSTAR 101.3', canvasWidth / 2, canvasHeight / 2 - (isVert ? 60 * s : 40 * s));
+    
+    ctx.font = `600 ${isVert ? 22*s : 18*s}px 'Montserrat', sans-serif`;
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.7)';
+    ctx.fillText('LA RADIO QUE SE VE', canvasWidth / 2, canvasHeight / 2 - (isVert ? 20 * s : 10 * s));
+    
+    const scalePulse = 0.9 + Math.sin(p * Math.PI) * 0.1;
+    ctx.save();
+    ctx.translate(canvasWidth / 2, canvasHeight / 2 + (isVert ? 70 * s : 50 * s));
+    ctx.scale(scalePulse, scalePulse);
+    ctx.font = `900 ${isVert ? 60*s : 58*s}px 'Playfair Display', serif`;
+    ctx.fillStyle = '#ffd700';
+    ctx.shadowColor = 'rgba(255, 215, 0, 0.7)';
+    ctx.shadowBlur = 20;
+    ctx.fillText('HASTA LA PRÓXIMA', 0, 0);
+    ctx.restore();
+}
+
+function drawCurrentFrame() {
+    ctx.clearRect(0, 0, canvasWidth, canvasHeight);
+    const s = canvasWidth / 1280;
+    
+    if (animState.phase === 'intro-anim') { 
+        drawIntroAnimation(Math.min(1, (Date.now() - animState.startTime) / 1500)); 
+        return; 
+    }
+    
+    if (animState.phase === 'intro-wipe' || animState.phase === 'outro-wipe' || animState.phase === 'news-wipe') {
+        if (currentImage && currentImage.complete && animState.phase !== 'outro-wipe') {
+            const sc = Math.max(canvasWidth / currentImage.width, canvasHeight / currentImage.height);
+            ctx.save(); 
+            ctx.translate(canvasWidth/2, canvasHeight/2); 
+            ctx.scale(1.06, 1.06);
+            ctx.drawImage(currentImage, -currentImage.width*sc/2, -currentImage.height*sc/2, currentImage.width*sc, currentImage.height*sc);
+            ctx.restore();
+        } else {
+            const g = ctx.createLinearGradient(0,0, canvasWidth, canvasHeight);
+            g.addColorStop(0, '#020617'); g.addColorStop(1, '#0f172a');
+            ctx.fillStyle = g; ctx.fillRect(0, 0, canvasWidth, canvasHeight);
+        }
+
+        if (animState.phase === 'news-wipe') {
+            const flashIntensity = Math.sin(animState.wipeProgress * Math.PI);
+            ctx.fillStyle = `rgba(255, 255, 255, ${flashIntensity})`; 
+            ctx.fillRect(0, 0, canvasWidth, canvasHeight); 
+            
+            const isVert = currentFormat === 'vertical';
+            ctx.save();
+            ctx.translate(canvasWidth / 2, canvasHeight / 2);
+            
+            const scalePulse = 0.8 + (flashIntensity * 0.4); 
+            ctx.scale(scalePulse, scalePulse);
+            ctx.globalAlpha = flashIntensity;
+            
+            const fontSize = isVert ? 90 * s : 115 * s;
+            ctx.font = `900 ${fontSize}px 'Montserrat', sans-serif`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.shadowColor = 'rgba(0,0,0,0.3)';
+            ctx.shadowBlur = 15;
+            
+            ctx.fillStyle = '#1e3c72'; 
+            ctx.fillText('NOTICIAS', 0, -fontSize / 1.8);
+            
+            ctx.fillStyle = '#ffd700'; 
+            ctx.fillText('RADIOSTAR', 0, fontSize / 1.8);
+            
+            ctx.restore();
+        } else {
+            ctx.fillStyle = `rgba(15, 23, 42, ${animState.wipeProgress})`;
+            ctx.fillRect(0, 0, canvasWidth, canvasHeight);
+        }
+        return;
+    }
+    
+    if (animState.phase === 'outro-anim') { 
+        drawOutroAnimation(Math.min(1, (Date.now() - animState.startTime) / 3000)); 
+        return; 
+    }
+    
+    if (currentImage && currentImage.complete) {
+        const sc = Math.max(canvasWidth / currentImage.width, canvasHeight / currentImage.height);
+        const elapsed = animState.newsStartTime ? (Date.now() - animState.newsStartTime) / 1000 : 0;
+        
+        const zoomDir = (animState.newsIndex % 2 !== 0) ? -1 : 1; 
+        const startScale = zoomDir === 1 ? 1.02 : 1.25;
+        const zoom = startScale + (elapsed * 0.015 * zoomDir); 
+        
+        const panDirX = (animState.newsIndex % 3 === 0) ? -1 : 1;
+        const panX = Math.sin(elapsed * 0.06) * (canvasWidth * 0.02) * panDirX;
+        const panY = Math.cos(elapsed * 0.07) * (canvasHeight * 0.02);
+        
+        const rotation = Math.sin(elapsed * 0.04) * 0.015; 
+        
+        ctx.save(); 
+        ctx.translate(canvasWidth/2 + panX, canvasHeight/2 + panY); 
+        ctx.rotate(rotation);
+        ctx.scale(zoom, zoom);
+        ctx.drawImage(currentImage, -currentImage.width*sc/2, -currentImage.height*sc/2, currentImage.width*sc, currentImage.height*sc);
+        ctx.restore();
+        
+        const shadowGrad = ctx.createLinearGradient(0, canvasHeight * 0.5, 0, canvasHeight);
+        shadowGrad.addColorStop(0, 'rgba(0, 0, 0, 0.15)');
+        shadowGrad.addColorStop(1, 'rgba(0, 0, 0, 0.7)');
+        ctx.fillStyle = shadowGrad;
+        ctx.fillRect(0, 0, canvasWidth, canvasHeight);
+    } else {
+        const fgrad = ctx.createRadialGradient(canvasWidth/2, canvasHeight/2, 0, canvasWidth/2, canvasHeight/2, canvasWidth);
+        fgrad.addColorStop(0, '#1e3a8a');
+        fgrad.addColorStop(1, '#020617');
+        ctx.fillStyle = fgrad;
+        ctx.fillRect(0, 0, canvasWidth, canvasHeight);
+        ctx.strokeStyle = 'rgba(255,255,255,0.03)';
+        ctx.lineWidth = 1;
+        for(let i=0; i<canvasWidth; i+=40) { ctx.beginPath(); ctx.moveTo(i,0); ctx.lineTo(i,canvasHeight); ctx.stroke(); }
+        for(let i=0; i<canvasHeight; i+=40) { ctx.beginPath(); ctx.moveTo(0,i); ctx.lineTo(canvasWidth,i); ctx.stroke(); }
+    }
+    
+    const wmText = document.getElementById('watermarkText').value.trim();
+    if (wmText && animState.phase === 'news') {
+        const isVert = currentFormat === 'vertical';
+        ctx.save();
+        ctx.globalAlpha = 0.5;
+        ctx.font = `800 ${isVert ? 24*s : 32*s}px 'Montserrat', sans-serif`;
+        ctx.fillStyle = '#ffffff';
+        ctx.shadowColor = 'rgba(0,0,0,0.8)';
+        ctx.shadowBlur = 10;
+        ctx.textAlign = 'right';
+        ctx.fillText(wmText, canvasWidth - 30*s, 50*s);
+        ctx.restore();
+    }
+    
+    if (animState.showLowerThird && animState.lowerThirdText) {
+        drawLowerThird(animState.lowerThirdText);
+    }
+}
+
+function startRenderLoop() {
+    if(renderLoopInterval) clearInterval(renderLoopInterval);
+    renderLoopInterval = setInterval(drawCurrentFrame, 33); 
+}
+
+async function preloadAllSequenceTexts(context) {
+    const st = document.getElementById('status');
+    st.innerHTML = "⏳ Precargando voces de alta fidelidad... <span class='loading-spinner'></span>";
+    preloadedAudios = {};
+    const listToLoad = [];
+    
+    const introT = document.getElementById('introText').value.trim();
+    if (introT) listToLoad.push({ id: 'intro', text: introT });
+
+    for (let i = 0; i < globalActiveNewsData.length; i++) {
+        const news = globalActiveNewsData[i];
+        const txt = currentMode === 'normal' ? news.text : (news.title + '. ' + news.text);
+        listToLoad.push({ id: `news_${i}`, text: txt });
+    }
+
+    const outroT = document.getElementById('outroText').value.trim();
+    if (outroT) listToLoad.push({ id: 'outro', text: outroT });
+
+    const promises = listToLoad.map(async (item) => {
+        try {
+            const buffer = await fetchTTSBuffer(item.text, context);
+            preloadedAudios[item.id] = buffer;
+        } catch (err) {
+            console.error(`Error de precarga en: ${item.id}`, err);
+        }
+    });
+    await Promise.all(promises);
+}
+
+function smoothAudioTransition(gainNode, targetVol, duration, context) {
+    if (!gainNode) return;
+    const now = context.currentTime;
+    gainNode.gain.cancelScheduledValues(now);
+    gainNode.gain.setTargetAtTime(targetVol, now, duration / 3);
+}
+
+async function playPreloadedVoice(id, context, musicGainContext) {
+    return new Promise((resolve) => {
+        const buffer = preloadedAudios[id];
+        if (!buffer) { resolve(); return; }
+        
+        const source = context.createBufferSource();
+        source.buffer = buffer;
+        source.playbackRate.value = parseFloat(document.getElementById('voiceRate').value) || 1.0;
+
+        const originalBaseVol = parseFloat(document.getElementById('musicVol').value);
+        if (musicGainContext) smoothAudioTransition(musicGainContext, originalBaseVol * 0.15, 0.4, context);
+
+        if (currentSpeechSource) { try { currentSpeechSource.stop(); } catch(e) {} }
+        currentSpeechSource = source;
+
+        source.connect(masterBus); 
+
+        source.onended = () => {
+            if (musicGainContext) smoothAudioTransition(musicGainContext, originalBaseVol, 0.8, context);
+            currentSpeechSource = null;
+            setTimeout(resolve, 300); 
+        };
+        source.start(0);
+    });
+}
+
+async function playSeparator(musicGain){
+    return new Promise(resolve => {
+        if (!separatorAudioBlob) return setTimeout(resolve, 100);
+        const a = new Audio(separatorAudioBlob);
+        
+        let g = null;
+        if (audioCtx) {
+            const s = audioCtx.createMediaElementSource(a);
+            g = audioCtx.createGain(); 
+            g.gain.value = 0.9;
+            s.connect(g);
+            g.connect(masterBus); 
+        }
+        
+        const originalBaseVol = parseFloat(document.getElementById('musicVol').value);
+        if (musicGain) smoothAudioTransition(musicGain, originalBaseVol * 0.05, 0.1, audioCtx);
+        
+        a.onended = () => {
+            if (musicGain) smoothAudioTransition(musicGain, originalBaseVol, 0.5, audioCtx);
+            setTimeout(resolve, 100);
+        };
+        a.play();
+    });
+}
+
+async function runFullSequence(mode) {
+    if (!selectedVoice) return showMessage('Selecciona una de nuestras voces profesionales');
+    if (previewActive || isWorking) return showMessage('Una secuencia se encuentra actualmente activa');
+    
+    try { extractActiveNewsData(); } 
+    catch(e) { return showMessage(e.message); }
+
+    const statusText = document.getElementById('status');
+    
+    if (mode === 'preview') {
+        previewActive = true;
+    } else {
+        isWorking = true;
+        chunks = [];
+        document.getElementById('downloadBtn').style.display = 'none';
+        document.getElementById('recLabel').style.display = 'block';
+    }
+    
+    try {
+        stopMusicPreview();
+        if (currentSpeechSource) { try { currentSpeechSource.stop(); } catch(e){} currentSpeechSource = null; }
+
+        if (audioCtx) {
+            try { await audioCtx.close(); } catch(e) {}
+        }
+        audioCtx = null; 
+        initAudioSystem();
+        
+        await preloadAllSequenceTexts(audioCtx);
+        
+        let mA = null, mG = null;
+        if (selectedMusicBlob) {
+            mA = new Audio(selectedMusicBlob);
+            mA.loop = true;
+            const s = audioCtx.createMediaElementSource(mA);
+            mG = audioCtx.createGain();
+            mG.gain.value = parseFloat(document.getElementById('musicVol').value); 
+            s.connect(mG);
+            mG.connect(masterBus); 
+            await audioCtx.resume();
+            mA.play();
+        }
+
+        if (mode === 'record') {
+            let targetMimeType = '';
+            let exportExt = '';
+            if (currentExportFormat === 'mp4') {
+                if (MediaRecorder.isTypeSupported('video/mp4;codecs=avc1.42E01E,mp4a.40.2')) {
+                    targetMimeType = 'video/mp4;codecs=avc1.42E01E,mp4a.40.2'; exportExt = 'mp4';
+                } else if (MediaRecorder.isTypeSupported('video/mp4')) { targetMimeType = 'video/mp4'; exportExt = 'mp4'; } 
+                else { targetMimeType = 'video/webm;codecs=vp9,opus'; exportExt = 'webm'; }
+            } else {
+                targetMimeType = MediaRecorder.isTypeSupported('video/webm;codecs=vp9,opus') ? 'video/webm;codecs=vp9,opus' : 'video/webm';
+                exportExt = 'webm';
+            }
+            
+            const vStream = canvas.captureStream(30);
+            const combined = new MediaStream([...vStream.getVideoTracks(), ...mixer.stream.getAudioTracks()]);
+            mediaRecorder = new MediaRecorder(combined, targetMimeType ? { mimeType: targetMimeType } : undefined);
+            mediaRecorder.ondataavailable = e => { if(e.data.size) chunks.push(e.data); };
+            mediaRecorder.onstop = () => { 
+                const finalMime = targetMimeType || 'video/webm';
+                const blob = new Blob(chunks, { type: finalMime });
+                const url = URL.createObjectURL(blob);
+                const db = document.getElementById('downloadBtn');
+                db.href = url; db.download = `Noticiero_Radiostar_${Date.now()}.${exportExt}`; db.style.display = 'block'; 
+                showMessage(`Video Producido con Éxito (.${exportExt}). Presiona DESCARGAR.`, false);
+            };
+            mediaRecorder.start(1000); 
+        }
+        
+        const introT = document.getElementById('introText').value.trim();
+        const outroT = document.getElementById('outroText').value.trim();
+        statusText.innerHTML = (mode === 'preview') ? '📺 Vista Previa en ejecución...' : '🔴 Grabando... No cambies de pestaña para evitar pausas';
+
+        if (introT) {
+            animState = { phase: 'intro-anim', startTime: Date.now(), showLowerThird: false, introType: currentMode };
+            await new Promise(r => setTimeout(r, 1500)); 
+            
+            await playPreloadedVoice('intro', audioCtx, mG);
+            
+            animState = { phase: 'intro-wipe', wipeProgress: 0 };
+            for (let p=0; p<=1; p+=0.08) { animState.wipeProgress = p; await new Promise(r => setTimeout(r, 25)); }
+        }
+        
+        for (let i=0; i<globalActiveNewsData.length; i++) {
+            const news = globalActiveNewsData[i];
+            
+            if (news.image) currentImage = await loadImage(news.image);
+            else currentImage = null; 
+
+            animState = { phase: (i===0 && introT) ? 'intro-wipe' : 'news-wipe', wipeProgress: 1, showLowerThird: true, lowerThirdText: news.title.toUpperCase(), newsStartTime: Date.now(), newsIndex: i };
+            for (let p=1; p>=0; p-=0.08) { animState.wipeProgress = p; await new Promise(r => setTimeout(r, 25)); }
+            
+            animState.phase = 'news';
+            
+            await playPreloadedVoice(`news_${i}`, audioCtx, mG);
+            
+            if (i < globalActiveNewsData.length - 1) {
+                animState = { phase: 'news-wipe', wipeProgress: 0 };
+                let sepPromise = separatorAudioBlob ? playSeparator(mG) : Promise.resolve();
+                
+                for (let p=0; p<=1; p+=0.07) { animState.wipeProgress = p; await new Promise(r => setTimeout(r, 25)); }
+                
+                await sepPromise; 
+            }
+        }
+        
+        animState = { phase: 'idle', showLowerThird: false };
+        
+        if (outroT) {
+            animState = { phase: 'outro-wipe', wipeProgress: 0 };
+            for (let p=0; p<=1; p+=0.06) { animState.wipeProgress = p; await new Promise(r => setTimeout(r, 25)); }
+            
+            animState = { phase: 'news', showLowerThird: true, lowerThirdText: 'RADIOSTAR 101.3', newsIndex: 0 };
+            await playPreloadedVoice('outro', audioCtx, mG);
+            
+            animState = { phase: 'outro-wipe', wipeProgress: 1 };
+            for (let p=1; p>=0; p-=0.06) { animState.wipeProgress = p; await new Promise(r => setTimeout(r, 25)); }
+            
+            animState = { phase: 'outro-anim', startTime: Date.now(), showLowerThird: false };
+            await new Promise(r => setTimeout(r, 3000));
+        }
+        
+        if (mG) {
+            for (let v=mG.gain.value; v>0; v-=0.02) { mG.gain.value = Math.max(0, v); await new Promise(r => setTimeout(r, 25)); }
+        }
+        if (mA) { mA.pause(); mA = null; }
+
+        if (mode === 'preview') {
+            previewActive = false; animState = { phase: 'idle' }; 
+            showMessage('Vista previa finalizada correctamente', false);
+        } else {
+            setTimeout(() => {
+                if (mediaRecorder && mediaRecorder.state !== 'inactive') mediaRecorder.stop();
+                document.getElementById('recLabel').style.display = 'none';
+                isWorking = false; animState = { phase: 'idle' };
+            }, 800);
+        }
+    } catch (e) {
+        console.error(e);
+        previewActive = false; isWorking = false; animState = { phase: 'idle' };
+        document.getElementById('recLabel').style.display = 'none';
+        showMessage('Error en renderizado: ' + e.message);
+    }
+}
+
+function runFullPreview() { runFullSequence('preview'); }
+function runProductor() { runFullSequence('record'); }
+
+function setVideoFormat(format) {
+    currentFormat = format;
+    document.querySelectorAll('.format-btn[data-format]').forEach(b => b.classList.remove('active'));
+    document.querySelector(`.format-btn[data-format="${format}"]`).classList.add('active');
+    previewContainer.classList.remove('horizontal', 'vertical'); 
+    previewContainer.classList.add(format);
+    canvasWidth = dimensions[format].width; canvasHeight = dimensions[format].height;
+    canvas.width = canvasWidth; canvas.height = canvasHeight;
+    drawCurrentFrame();
+}
+
+function setExportFormat(format) {
+    currentExportFormat = format;
+    document.querySelectorAll('#exportFormatSelector .format-btn').forEach(b => b.classList.remove('active'));
+    document.querySelector(`#exportFormatSelector .format-btn[data-export="${format}"]`).classList.add('active');
+}
+
+function switchMusicSource(source) {
+    currentMusicMode = source;
+    document.querySelectorAll('.music-tab').forEach(t => t.classList.remove('active'));
+    event.target.classList.add('active');
+    document.getElementById('localMusicSection').style.display = source === 'local' ? 'block' : 'none';
+    document.getElementById('onlineMusicSection').style.display = source === 'online' ? 'block' : 'none';
+}
+
+function handleLocalMusicChange() {
+    const f = document.getElementById('bgMusic').files[0];
+    if (f) {
+        selectedMusicName = f.name;
+        document.getElementById('selectedMusicInfo').innerHTML = `✅ Cargada: ${f.name}`;
+        if (selectedMusicBlob) URL.revokeObjectURL(selectedMusicBlob);
+        selectedMusicBlob = URL.createObjectURL(f);
+    }
+}
+
+async function searchOnlineMusic() {
+    const s = document.getElementById('musicSearch').value; 
+    if (!s) return;
+    const r = document.getElementById('onlineResults'); 
+    r.innerHTML = '<div style="text-align:center;padding:15px">🔍 Buscando... <span class="loading-spinner"></span></div>';
+    try {
+        const res = await fetch(`https://api.allorigins.win/get?url=${encodeURIComponent(`https://pixabay.com/api/videos/?key=45763188-07bb30df9f8e33f4327d55fa1&q=${encodeURIComponent(s)}&per_page=8`)}`);
+        const jsonWrapper = await res.json();
+        const d = JSON.parse(jsonWrapper.contents);
+        if (d.hits?.length) {
+            r.innerHTML = '';
+            d.hits.filter(h => h.videos?.small).forEach((h, i) => {
+                const el = document.createElement('div');
+                el.className = 'music-item';
+                const name = h.tags?.split(',')[0] || `Pista Instrumental ${i+1}`;
+                el.innerHTML = `<div><strong>🎵 ${name.toUpperCase()}</strong></div><div class="play-icon">▶️ Seleccionar</div>`;
+                el.onclick = () => {
+                    document.querySelectorAll('#onlineResults .music-item').forEach(x => x.classList.remove('selected'));
+                    el.classList.add('selected');
+                    if (selectedMusicBlob && selectedMusicBlob.startsWith('blob:')) URL.revokeObjectURL(selectedMusicBlob);
+                    selectedMusicBlob = h.videos.small.url;
+                    selectedMusicName = name;
+                };
+                r.appendChild(el);
+            });
+        } else {
+            r.innerHTML = '<div style="text-align:center;padding:15px">🎵 Sin resultados. Prueba otro término</div>';
+        }
+    } catch {
+        r.innerHTML = '<div style="text-align:center;padding:15px">⚠️ Error en la búsqueda</div>';
+    }
+}
+
+function previewMusicAlone() {
+    if (!selectedMusicBlob) return showMessage('Selecciona o sube música primero');
+    if (musicPreviewAudio) { musicPreviewAudio.pause(); musicPreviewAudio = null; }
+    musicPreviewAudio = new Audio(selectedMusicBlob);
+    musicPreviewAudio.volume = document.getElementById('musicVol').value;
+    musicPreviewAudio.play();
+}
+
+function stopMusicPreview() { 
+    if (musicPreviewAudio) { musicPreviewAudio.pause(); musicPreviewAudio = null; } 
+}
+
+setVideoFormat('horizontal');
+window.addEventListener('beforeunload', () => { if (audioCtx) audioCtx.close(); });
+</script>
+</body>
+</html>
